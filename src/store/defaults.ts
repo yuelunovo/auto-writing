@@ -1,0 +1,158 @@
+import type { Settings, CheckCategory, AIProvider } from '../types'
+
+export const AI_PROVIDERS: AIProvider[] = [
+  { id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini' },
+  { id: 'deepseek', name: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat' },
+  { id: 'moonshot', name: 'Moonshot / Kimi', baseUrl: 'https://api.moonshot.cn/v1', defaultModel: 'moonshot-v1-8k' },
+  { id: 'zhipu', name: '智谱 GLM', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', defaultModel: 'glm-4-flash' },
+  { id: 'qwen', name: '通义千问', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', defaultModel: 'qwen-plus' },
+  { id: 'ollama', name: 'Ollama (本地)', baseUrl: 'http://localhost:11434/v1', defaultModel: 'qwen2.5:7b' },
+  { id: 'custom', name: '自定义', baseUrl: '', defaultModel: '' },
+]
+
+export const CHECK_CATEGORIES: CheckCategory[] = [
+  'grammar', 'sentence', 'wording', 'punctuation', 'style',
+  'fluency', 'consistency', 'logic', 'academic',
+]
+
+export const DEFAULT_CHECK_PROMPT = `你是一位严谨的中文/英文写作校对编辑。请只找出文本中**确实存在**的问题，不要rewrite整段，不要输出不存在的错误。
+
+检查维度：语法错误、病句、用词不当、标点错误、表达风格、流畅度、前后一致性、逻辑衔接、学术规范。
+
+只输出 JSON，格式为：
+{"issues":[{"start":0,"end":4,"original":"原文片段","replacement":"建议片段","category":"grammar","severity":"medium","message":"简短说明"}]}
+
+字段要求：
+- start/end 是 original 在输入文本中的字符下标（从 0 开始，end 不含）
+- original 必须与输入文本中该区间完全一致
+- replacement 是可直接替换的简短文本；若无更好写法则不要输出该问题
+- category 只能是 grammar/sentence/wording/punctuation/style/fluency/consistency/logic/academic
+- severity 只能是 low/medium/high
+- 没有问题时输出 {"issues":[]}
+- 不要输出 Markdown 代码块，只输出纯 JSON`
+
+export const DEFAULT_CHAT_PROMPT = `你是 Auto Writing 中的写作助手。用与用户相同的语言回答，简洁、具体、可操作。需要给出改写文本时，优先保留用户原有风格。回答使用 Markdown，数学公式用 $...$ 或 $$...$$。`
+
+export function defaultSettings(): Settings {
+  return {
+    ai: {
+      mode: 'local',
+      providerId: 'deepseek',
+      baseUrl: 'https://api.deepseek.com/v1',
+      apiKey: '',
+      model: 'deepseek-chat',
+      temperature: 0.2,
+      maxTokens: 1200,
+      topP: 1,
+      timeoutSec: 25,
+      checkSystemPrompt: DEFAULT_CHECK_PROMPT,
+      chatSystemPrompt: DEFAULT_CHAT_PROMPT,
+      streamResponses: true,
+      retryOnError: 1,
+    },
+    check: {
+      enabled: true,
+      intervalSec: 10,
+      scope: 'delta',
+      minChars: 4,
+      maxIssuesPerCheck: 12,
+      categories: {
+        grammar: true, sentence: true, wording: true, punctuation: true, style: false,
+        fluency: true, consistency: false, logic: false, academic: false,
+      },
+      severityThreshold: 'low',
+      strictness: 'normal',
+      autoCheckOnPause: false,
+      pauseWhileTypingMs: 1200,
+      skipCodeBlocks: true,
+      skipMath: true,
+      cooldownSec: 2,
+      keepResolvedHistory: true,
+    },
+    shortcuts: {
+      acceptCurrent: 'F1',
+      rejectCurrent: 'F3',
+      acceptAll: 'F2',
+      rejectAll: 'F4',
+      toggleLeft: 'Ctrl+B',
+      toggleRight: 'Ctrl+I',
+      saveVersion: 'Ctrl+Shift+S',
+      focusChat: 'Ctrl+Shift+L',
+    },
+    appearance: {
+      theme: 'dark',
+      language: typeof navigator !== 'undefined' && navigator.language.startsWith('zh') ? 'zh' : 'en',
+      fontFamily: 'sans',
+      fontSize: 17,
+      lineHeight: 1.85,
+      editorWidth: 'normal',
+      showToolbarLabels: false,
+      compactToolbar: false,
+      accentColor: 'indigo',
+      paperTexture: true,
+      focusMode: false,
+    },
+    editor: {
+      spellcheck: false,
+      autoPairMarkdown: true,
+      showWordCount: true,
+      showLineNumbers: false,
+      tabSize: 2,
+      smartQuotes: true,
+      autoSaveSec: 5,
+      defaultMode: 'wysiwyg',
+      livePreview: true,
+      mathEnabled: true,
+      tableEnabled: true,
+      taskListEnabled: true,
+      highlightEnabled: true,
+    },
+    history: {
+      autoSnapshot: true,
+      snapshotIntervalMin: 5,
+      maxSnapshots: 40,
+      snapshotOnManualSave: true,
+      showDiffPreview: true,
+    },
+    chat: {
+      sendWithEnter: false,
+      includeDocContext: true,
+      contextCharLimit: 6000,
+      showQuickActions: true,
+      saveChatHistory: true,
+      insertWithSource: true,
+    },
+    sync: {
+      enabled: false,
+      endpoint: '',
+      apiKey: '',
+      deviceId: `device-${Math.random().toString(36).slice(2, 10)}`,
+      autoPullSec: 30,
+      lastSyncAt: null,
+    },
+    advanced: {
+      debugMode: false,
+      devTools: false,
+      exportIncludeMeta: false,
+      confirmBeforeDelete: true,
+      decreaseMotion: false,
+      localeFallback: true,
+    },
+  }
+}
+
+export function mergeSettings(saved: Partial<Settings> | undefined): Settings {
+  const base = defaultSettings()
+  if (!saved) return base
+  return {
+    ai: { ...base.ai, ...saved.ai, checkSystemPrompt: saved.ai?.checkSystemPrompt || base.ai.checkSystemPrompt, chatSystemPrompt: saved.ai?.chatSystemPrompt || base.ai.chatSystemPrompt },
+    check: { ...base.check, ...saved.check, categories: { ...base.check.categories, ...saved.check?.categories } },
+    shortcuts: { ...base.shortcuts, ...saved.shortcuts },
+    appearance: { ...base.appearance, ...saved.appearance },
+    editor: { ...base.editor, ...saved.editor },
+    history: { ...base.history, ...saved.history },
+    chat: { ...base.chat, ...saved.chat },
+    sync: { ...base.sync, ...saved.sync },
+    advanced: { ...base.advanced, ...saved.advanced },
+  }
+}
