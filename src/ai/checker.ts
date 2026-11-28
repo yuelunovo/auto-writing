@@ -24,14 +24,71 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
   for (const item of arr) {
     if (!item || typeof item !== 'object') continue
     const o = item as Record<string, unknown>
-    let start = Number(o.start)
-    let end = Number(o.end)
-    if (!Number.isFinite(start) || !Number.isFinite(end)) continue
-    start = Math.max(0, Math.floor(start))
-    end = Math.min(text.length, Math.ceil(end))
-    if (end <= start) continue
-    const original = text.slice(start, end)
-    const replacement = typeof o.replacement === 'string' ? o.replacement : ''
+    const aiStart = Number(o.start)
+    const aiEnd = Number(o.end)
+    const aiOriginal = typeof o.original === 'string' ? o.original : ''
+    const replacement = typeof o.replacement === 'string' ? o.replacement.trim() : ''
+
+    /**
+     * AI 在含 Markdown 标记（#、**、`、换行）的文本里很容易把 start/end 算偏，
+     * 若直接用该索引截取原文，标记就会落到错误位置。
+     * 策略：以 AI 返回的 original 原文为准在文本中重新定位；索引只作为「就近」参考。
+     */
+    let start = -1
+    let end = -1
+    let original = ''
+    // 定位候选：(原文, 该原文在 text 中的实际长度)
+    // 编辑器里 Markdown 已渲染为纯文本，AI 却常把 ## / ** / ` 等标记也写进 original，
+    // 因此额外尝试剥离 Markdown 标记后再定位。
+    const stripMd = (s: string) => s
+      .replace(/^#{1,6}\s+/, '')
+      .replace(/\*\*|__|`/g, '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .trim()
+    const locate = (needle: string) => {
+      if (!needle) return -1
+      const first = text.indexOf(needle)
+      if (first < 0) return -1
+      if (text.indexOf(needle, first + 1) < 0) return first
+      if (!Number.isFinite(aiStart)) return first
+      let best = first
+      let bestDist = Infinity
+      let from = 0
+      while (true) {
+        const idx = text.indexOf(needle, from)
+        if (idx < 0) break
+        const dist = Math.abs(idx - aiStart)
+        if (dist < bestDist) { bestDist = dist; best = idx }
+        from = idx + 1
+      }
+      return best
+    }
+    if (aiOriginal) {
+      let found = locate(aiOriginal)
+      let needle = aiOriginal
+      if (found < 0) {
+        // 原文含 Markdown 标记 —— 剥离后再找
+        const cleaned = stripMd(aiOriginal)
+        if (cleaned && cleaned !== aiOriginal) {
+          found = locate(cleaned)
+          needle = cleaned
+        }
+      }
+      if (found >= 0) {
+        start = found
+        end = found + needle.length
+        original = needle // 用实际匹配到的文本，保证替换落点正确
+      }
+    }
+    // 回退：AI 没给可用的原文片段时，才使用其索引，并做一致性校验
+    if (start < 0) {
+      if (!Number.isFinite(aiStart) || !Number.isFinite(aiEnd)) continue
+      start = Math.max(0, Math.floor(aiStart))
+      end = Math.min(text.length, Math.ceil(aiEnd))
+      original = text.slice(start, end)
+      if (!original || (aiOriginal && aiOriginal !== original)) continue
+    }
+    if (end <= start || end > text.length) continue
     const category: CheckCategory = VALID_CATS.has(String(o.category))
       ? (o.category as CheckCategory) : 'wording'
     const severity: Severity = VALID_SEV.has(String(o.severity))
@@ -39,7 +96,7 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
     if (!settings.check.categories[category]) continue
     const rank = { low: 0, medium: 1, high: 2 }
     if (rank[severity] < rank[settings.check.severityThreshold]) continue
-    if (replacement === original) continue
+    if (!replacement || replacement === original) continue
     out.push({
       start, end, original, replacement, category, severity,
       message: typeof o.message === 'string' && o.message.trim()

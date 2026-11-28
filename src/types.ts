@@ -66,6 +66,8 @@ export interface ShortcutSettings {
   toggleRight: string
   saveVersion: string
   focusChat: string
+  /** 立即发起一次 AI 检查（忽略自动检查开关与冷却，按全文检查） */
+  runCheck: string
 }
 
 export interface AppearanceSettings {

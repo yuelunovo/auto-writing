@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import {
-  Bot, Check, ChevronRight, Download, Keyboard, Palette, RotateCcw, Search,
-  Settings2, SlidersHorizontal, Sparkles, Upload, X,
+  Bot, Check, ChevronRight, Download, Keyboard, Palette, RefreshCw, RotateCcw, Search,
+  Settings2, SlidersHorizontal, Sparkles, Upload, Wifi, X,
 } from 'lucide-react'
 import type {
   CheckCategory, Lang, Settings, ShortcutSettings, Theme,
 } from '../types'
 import { AI_PROVIDERS, CHECK_CATEGORIES, defaultSettings } from '../store/defaults'
 import { testConnection } from '../ai/client'
+import type { SyncStatus } from '../sync/useSync'
 
 type TFunc = (key: string) => string
 
@@ -20,6 +21,9 @@ interface Props {
   onClose: () => void
   onExport: () => void
   onImport: (json: string) => void
+  syncStatus?: SyncStatus
+  onSyncNow?: () => Promise<boolean>
+  onTestSync?: () => Promise<{ ok: boolean; error?: string }>
 }
 
 type Category = 'general' | 'ai' | 'check' | 'shortcuts' | 'appearance' | 'editor' | 'history' | 'chat' | 'sync' | 'advanced'
@@ -116,7 +120,8 @@ function ShortcutField({ value, onChange, conflict }: { value: string; onChange:
   )
 }
 
-export default function SettingsModal({ settings, lang, t, onPatch, onReset, onClose, onExport, onImport }: Props) {
+export default function SettingsModal({ settings, lang, t, onPatch, onReset, onClose, onExport, onImport, syncStatus, onSyncNow, onTestSync }: Props) {
+  const [syncMsg, setSyncMsg] = useState('')
   const [cat, setCat] = useState<Category>('general')
   const [query, setQuery] = useState('')
   const [testing, setTesting] = useState(false)
@@ -161,6 +166,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
     { key: 'toggleRight', label: 'set.shortcut.toggleRight' },
     { key: 'saveVersion', label: 'set.shortcut.saveVersion' },
     { key: 'focusChat', label: 'set.shortcut.focusChat' },
+    { key: 'runCheck', label: 'set.shortcut.runCheck' },
   ]
 
   return (
@@ -433,6 +439,21 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                 <input className="aw-input font-mono !text-[11px]" value={settings.sync.deviceId} onChange={(e) => patchSync({ deviceId: e.target.value })} />
               </Row>
               <Row label={t('set.sync.autoPull')}><Num value={settings.sync.autoPullSec} onChange={(v) => patchSync({ autoPullSec: v })} min={10} max={600} /></Row>
+              <Row label={t('set.sync.test')} hint={t('set.sync.status') + ': ' + (syncStatus?.state === 'ok' ? t('set.sync.ok') : syncStatus?.state === 'error' ? (syncStatus.message || t('set.sync.error')) : syncStatus?.state === 'syncing' ? t('set.sync.syncing') : t('set.sync.idle'))}>
+                <div className="flex gap-2">
+                  <button type="button" className="aw-btn" onClick={async () => {
+                    setSyncMsg(t('set.sync.testing'))
+                    const r = await onTestSync?.()
+                    setSyncMsg(r?.ok ? t('set.sync.testOk') : `${t('set.sync.testFail')}${r?.error || ''}`)
+                  }}><Wifi size={14} /><span className="text-xs">{t('set.sync.test')}</span></button>
+                  <button type="button" className="aw-btn" onClick={async () => {
+                    setSyncMsg(t('set.sync.syncing'))
+                    const ok = await onSyncNow?.()
+                    setSyncMsg(ok ? t('set.sync.ok') : t('set.sync.error'))
+                  }}><RefreshCw size={14} /><span className="text-xs">{t('set.sync.syncNow')}</span></button>
+                </div>
+                {syncMsg && <div className="aw-hint mt-1.5">{syncMsg}</div>}
+              </Row>
               <Row label={t('set.sync.export')}>
                 <button type="button" className="aw-btn" onClick={onExport}><Download size={14} /><span className="text-xs">{t('set.sync.export')}</span></button>
               </Row>

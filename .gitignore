@@ -7,3 +7,8 @@ dist
 coverage
 test-results
 *.tsbuildinfo
+release
+release-build
+release-final
+sync-server/data.json
+sync-server/data.json.tmp

@@ -43,7 +43,7 @@ $$
 function seedDocument(): Document {
   const now = Date.now()
   return {
-    id: uid(),
+    id: 'welcome-doc',
     title: '欢迎使用 Auto Writing',
     content: WELCOME_MD,
     createdAt: now,
@@ -63,6 +63,8 @@ interface AppState {
   lastCheckedPrefix: string
   lastCheckAt: number | null
   saveStatus: 'saved' | 'saving'
+  /** 每次从同步/导入应用远端数据后递增，编辑器据此重载内容 */
+  remoteRevision: number
 
   setSettings: (patch: Partial<Settings>) => void
   resetSettings: () => void
@@ -91,6 +93,9 @@ interface AppState {
 
   exportData: () => string
   importData: (json: string) => boolean
+
+  getSyncPayload: () => { settings: unknown; documents: unknown[]; versions: unknown[]; checkLogs: unknown[]; chats: Record<string, unknown[]> }
+  applySyncPayload: (payload: { settings?: unknown; documents?: unknown[]; versions?: unknown[]; checkLogs?: unknown[]; chats?: Record<string, unknown[]> }) => void
 }
 
 const seed = seedDocument()
@@ -117,6 +122,7 @@ export const useAppStore = create<AppState>()(
       lastCheckedPrefix: '',
       lastCheckAt: null,
       saveStatus: 'saved',
+      remoteRevision: 0,
 
       setSettings: (patch) => set((s) => ({
         settings: {
@@ -282,6 +288,7 @@ export const useAppStore = create<AppState>()(
             checkLogs: Array.isArray(data.checkLogs) ? data.checkLogs : [],
             suggestions: [],
             lastCheckedPrefix: '',
+            remoteRevision: s.remoteRevision + 1,
             ui: { ...s.ui, activeDocId: data.documents[0]?.id ?? null },
           }))
           return true
@@ -289,6 +296,44 @@ export const useAppStore = create<AppState>()(
           return false
         }
       },
+
+      getSyncPayload: () => {
+        const s = get()
+        // API 密钥属设备本地配置，不跨端同步；时间戳取最近一次同步时间，避免每次 push 都覆盖对方设置
+        const safe = {
+          ...s.settings,
+          ai: { ...s.settings.ai, apiKey: '' },
+          sync: { ...s.settings.sync, apiKey: '' },
+        }
+        return {
+          settings: { ...safe, __syncedAt: s.settings.sync.lastSyncAt || 0 },
+          documents: s.documents,
+          versions: s.versions,
+          checkLogs: s.checkLogs,
+          chats: s.chats,
+        }
+      },
+
+      applySyncPayload: (p) => set((s) => {
+        const docs = Array.isArray(p.documents) && p.documents.length ? p.documents as typeof s.documents : s.documents
+        const fromRemote = p.settings ? mergeSettings(p.settings) : s.settings
+        const settings = {
+          ...fromRemote,
+          ai: { ...fromRemote.ai, apiKey: fromRemote.ai.apiKey || s.settings.ai.apiKey },
+          sync: { ...fromRemote.sync, apiKey: fromRemote.sync.apiKey || s.settings.sync.apiKey, lastSyncAt: Date.now() },
+        }
+        return {
+          settings,
+          documents: docs,
+          versions: Array.isArray(p.versions) ? p.versions as typeof s.versions : s.versions,
+          checkLogs: Array.isArray(p.checkLogs) ? p.checkLogs as typeof s.checkLogs : s.checkLogs,
+          chats: p.chats && typeof p.chats === 'object' ? p.chats as typeof s.chats : s.chats,
+          suggestions: [],
+          lastCheckedPrefix: '',
+          remoteRevision: s.remoteRevision + 1,
+          ui: { ...s.ui, activeDocId: docs.some((d) => d.id === s.ui.activeDocId) ? s.ui.activeDocId : docs[0]?.id ?? null },
+        }
+      }),
     }),
     {
       name: 'auto-writing-storage-v1',

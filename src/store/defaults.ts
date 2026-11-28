@@ -78,6 +78,7 @@ export function defaultSettings(): Settings {
       toggleRight: 'Ctrl+I',
       saveVersion: 'Ctrl+Shift+S',
       focusChat: 'Ctrl+Shift+L',
+      runCheck: 'F5',
     },
     appearance: {
       theme: 'dark',

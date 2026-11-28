@@ -20,6 +20,7 @@ import { callLLM, isConfigured } from './ai/client'
 import { offlineCheck } from './ai/offlineChecker'
 import { translate } from './i18n'
 import { useAppStore } from './store/useAppStore'
+import { useSync } from './sync/useSync'
 import type { ChatMessage, Document, Lang, ShortcutSettings, Suggestion, Version } from './types'
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
@@ -67,10 +68,11 @@ function offlineReply(question: string, docText: string, lang: Lang, settings: R
 export default function App() {
   const store = useAppStore()
   const {
-    settings, documents, versions, chats, suggestions, ui, lastCheckAt, saveStatus,
+    settings, documents, versions, chats, suggestions, ui, lastCheckAt, saveStatus, remoteRevision,
   } = store
   const lang = settings.appearance.language
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang])
+  const { status: syncStatus, syncNow, testConnection } = useSync()
 
   const activeDoc = documents.find((d) => d.id === ui.activeDocId) || documents[0]
   const activeDocId = activeDoc?.id ?? null
@@ -167,7 +169,7 @@ export default function App() {
     checkedPrefixRef.current = initial
     suppressUpdateRef.current = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeDocId, editor])
+  }, [activeDocId, editor, remoteRevision])
 
   /* ---------- 保存状态 ---------- */
   useEffect(() => {
@@ -214,12 +216,12 @@ export default function App() {
   }, [editor, syncSuggestions, t])
 
   /* ---------- 定时检查 ---------- */
-  const runCheck = useCallback(async () => {
+  const runCheck = useCallback(async (force = false) => {
     if (!editor || !activeDocId || checkingRef.current) return
-    if (ui.sourceMode) return
+    if (ui.sourceMode && !force) return
     const cfg = useAppStore.getState().settings
-    if (!cfg.check.enabled) return
-    if (cfg.check.autoCheckOnPause && Date.now() - lastEditRef.current < cfg.check.pauseWhileTypingMs) return
+    if (!cfg.check.enabled && !force) return
+    if (!force && cfg.check.autoCheckOnPause && Date.now() - lastEditRef.current < cfg.check.pauseWhileTypingMs) return
 
     setProtectedRanges(editor, cfg.check.skipCodeBlocks, cfg.check.skipMath)
     const map = buildTextMap(editor)
@@ -229,7 +231,9 @@ export default function App() {
     let base = 0
     let target = text
     let reset = false
-    if (cfg.check.scope === 'delta' && checkedLenRef.current > 0) {
+    if (force) {
+      reset = true
+    } else if (cfg.check.scope === 'delta' && checkedLenRef.current > 0) {
       if (!text.startsWith(checkedPrefixRef.current)) {
         reset = true
       } else {
@@ -323,6 +327,7 @@ export default function App() {
       else if (combo === sc.toggleLeft) { e.preventDefault(); toggleLeft() }
       else if (combo === sc.toggleRight) { e.preventDefault(); toggleRight() }
       else if (combo === sc.saveVersion) { e.preventDefault(); saveVersion() }
+      else if (combo === sc.runCheck) { e.preventDefault(); void runCheck(true) }
       else if (combo === sc.focusChat) {
         e.preventDefault()
         useAppStore.getState().updateUISettings({ rightOpen: true, leftOpen: window.innerWidth < 1024 ? false : useAppStore.getState().ui.leftOpen })
@@ -332,7 +337,7 @@ export default function App() {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.shortcuts, editor, doAccept, doReject])
+  }, [settings.shortcuts, editor, doAccept, doReject, runCheck])
 
   function acceptAtCursor() {
     if (!editor) return
@@ -678,6 +683,7 @@ export default function App() {
           onReset={() => store.resetSettings()}
           onClose={() => store.updateUISettings({ settingsOpen: false })}
           onExport={handleExport} onImport={handleImport}
+          syncStatus={syncStatus} onSyncNow={syncNow} onTestSync={testConnection}
         />
       )}
 
