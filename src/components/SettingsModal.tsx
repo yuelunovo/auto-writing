@@ -560,6 +560,9 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
               <Row label={t('set.update.autoCheck')} hint={t('set.update.autoCheckDesc')}>
                 <Toggle value={settings.update.autoCheck} onChange={(v) => patchUpdate({ autoCheck: v })} />
               </Row>
+              <Row label={t('set.update.autoInstall')} hint={t('set.update.autoInstallDesc')}>
+                <Toggle value={settings.update.autoInstall} onChange={(v) => patchUpdate({ autoInstall: v })} />
+              </Row>
               <Row label={t('set.update.interval')} hint={t('set.update.intervalDesc')}>
                 <Num value={settings.update.checkIntervalH} onChange={(v) => patchUpdate({ checkIntervalH: v })} min={1} max={168} />
               </Row>

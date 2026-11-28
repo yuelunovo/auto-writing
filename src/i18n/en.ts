@@ -36,6 +36,7 @@ export const en: Record<string, string> = {
   'toolbar.preview': 'Live preview',
   'toolbar.settings': 'Settings',
   'update.found': 'Version %version is available. Open Settings → Updates to download.',
+  'update.autoInstalling': 'Version %version found. Downloading and installing automatically…',
   'toolbar.newDoc': 'New document',
   'toolbar.saveVersion': 'Save version',
 
@@ -264,6 +265,8 @@ export const en: Record<string, string> = {
 
   'set.update.autoCheck': 'Check for updates automatically',
   'set.update.autoCheckDesc': 'On desktop, check GitHub Releases at startup and periodically. Not available in the web app.',
+  'set.update.autoInstall': 'Auto-install updates (hands-free)',
+  'set.update.autoInstallDesc': 'When a new version is found, download and silently install it, then restart — no clicks needed. Turn off to only get a notification.',
   'set.update.interval': 'Check interval (hours)',
   'set.update.intervalDesc': 'How often to re-check while the desktop app stays open.',
   'set.update.current': 'Current version',

@@ -153,6 +153,7 @@ export function defaultSettings(): Settings {
     update: {
       autoCheck: true,
       checkIntervalH: 6,
+      autoInstall: true,
     },
   }
 }

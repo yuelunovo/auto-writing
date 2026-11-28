@@ -7,6 +7,61 @@ import { defaultSettings, mergeSettings } from './defaults'
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
+/**
+ * 桌面端状态存储。
+ * Electron 静态服务使用随机端口，localStorage 按 origin(协议+主机+端口) 隔离，
+ * 每次启动端口不同 → 配置/文档全部丢失。因此桌面端把状态持久化到 userData 文件。
+ * 使用同步缓存 + 异步落盘，满足 zustand persist 的同步 storage 接口。
+ */
+const STATE_KEY = 'auto-writing-storage-v1'
+/** 桌面端启动前由 main.tsx 异步灌入；store 创建时同步读取 */
+let desktopCache: string | null = null
+let desktopReady = false
+
+/** 桌面端：启动前读取 userData 文件；为空时迁移旧的 localStorage 数据 */
+export async function prepareDesktopState(): Promise<void> {
+  const api = typeof window !== 'undefined' ? window.awDesktop : undefined
+  if (!api || !api.storeRead || !api.storeWrite) { desktopReady = true; return }
+  try {
+    let raw = await api.storeRead()
+    if (!raw || !raw.trim()) {
+      // 首次升级：把旧 localStorage（当前 origin）里的数据迁移到文件
+      try {
+        const legacy = localStorage.getItem(STATE_KEY)
+        if (legacy) { raw = legacy; await api.storeWrite(legacy) }
+      } catch {}
+    }
+    desktopCache = raw && raw.trim() ? raw : null
+  } catch { desktopCache = null }
+  desktopReady = true
+}
+
+function desktopStateStorage() {
+  const api = typeof window !== 'undefined' ? window.awDesktop : undefined
+  if (!api || !api.storeWrite) return createJSONStorage(() => localStorage)
+  let writeTimer: number | null = null
+  const flush = () => {
+    writeTimer = null
+    if (desktopCache !== null) api.storeWrite(desktopCache).catch(() => {})
+  }
+  const backend = {
+    getItem: (_name: string): string | null => {
+      // 启动竞态：尚未读取完成时用 localStorage 兜底（通常为空，随后 rehydrate 会覆盖）
+      return desktopReady ? desktopCache : (() => { try { return localStorage.getItem(STATE_KEY) } catch { return null } })()
+    },
+    setItem: (_name: string, value: string): void => {
+      desktopCache = value
+      if (writeTimer !== null) window.clearTimeout(writeTimer)
+      writeTimer = window.setTimeout(flush, 150)
+    },
+    removeItem: (_name: string): void => {
+      desktopCache = null
+      api.storeWrite('').catch(() => {})
+    },
+  }
+  return createJSONStorage(() => backend)
+}
+
 export function countWords(text: string): number {
   const cn = (text.match(/[\u4e00-\u9fa5]/g) || []).length
   const en = (text.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length
@@ -338,7 +393,9 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'auto-writing-storage-v1',
-      storage: createJSONStorage(() => localStorage),
+      storage: desktopStateStorage(),
+      // 桌面端需等 prepareDesktopState 异步读完文件后再水合，避免用默认值覆盖
+      skipHydration: typeof window !== 'undefined' && !!window.awDesktop?.storeRead,
       partialize: (s) => ({
         settings: s.settings,
         documents: s.documents,

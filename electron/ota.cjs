@@ -146,8 +146,10 @@ class OTAService {
       return { ok: true, external: true }
     }
     const exeDir = this.app && this.app.getPath ? path.dirname(this.app.getPath('exe')) : ''
+    // OTA 更新必须沿用当前安装目录，绝不搬迁用户数据/快捷方式位置。
     const args = ['/VERYSILENT', '/NORESTART', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS']
     if (exeDir && fs.existsSync(exeDir)) args.push(`/DIR=${exeDir}`)
+    this.log('OTA DIR', exeDir, '(current install dir)')
     const child = spawn(result.path, args, { detached: true, stdio: 'ignore', windowsHide: true })
     child.on('error', (e) => this.log('OTA INSTALL ERROR', e.message))
     child.unref()

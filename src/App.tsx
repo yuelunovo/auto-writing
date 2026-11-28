@@ -74,22 +74,44 @@ export default function App() {
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang])
   const { status: syncStatus, syncNow, testConnection } = useSync()
 
-  // OTA：桌面端启动 / 定时静默检查 GitHub Release，发现新版本只提示，不自动安装
+  // OTA：桌面端启动 / 定时检查 GitHub Release。
+  // autoInstall 开启时全自动：检查 → 下载 → 静默安装 → 重启，全程无需用户操作。
   const lastOtaCheckRef = useRef(0)
+  const autoUpdatingRef = useRef(false)
   useEffect(() => {
     if (!window.awDesktop?.isElectron) return
     const api = window.awDesktop.ota
     const run = async () => {
+      if (autoUpdatingRef.current) return
       lastOtaCheckRef.current = Date.now()
       try {
         const r = await api.check()
-        if (r.ok && r.available) useAppStore.getState().showToast(t('update.found', { version: r.version }), 'info')
+        if (!r.ok || !r.available) return
+        const cfg = useAppStore.getState().settings.update
+        if (cfg.autoInstall) {
+          autoUpdatingRef.current = true
+          try {
+            useAppStore.getState().showToast(t('update.autoInstalling', { version: r.version }), 'info')
+            const dl = await api.download(r)
+            if (dl.ok && dl.file) {
+              useAppStore.getState().showToast(t('set.update.installing'), 'info')
+              await api.install(dl.file)
+            } else {
+              useAppStore.getState().showToast((dl as { error?: string }).error || t('set.update.error'), 'error')
+            }
+          } finally {
+            autoUpdatingRef.current = false
+          }
+        } else {
+          useAppStore.getState().showToast(t('update.found', { version: r.version }), 'info')
+        }
       } catch { /* 静默失败，用户可在设置中手动检查 */ }
     }
     if (settings.update.autoCheck && Date.now() - lastOtaCheckRef.current > 60_000) void run()
     const hours = Math.max(1, settings.update.checkIntervalH || 6)
     const timer = window.setInterval(() => {
-      if (useAppStore.getState().settings.update.autoCheck) void run()
+      const cfg = useAppStore.getState().settings.update
+      if (cfg.autoCheck) void run()
     }, hours * 3_600_000)
     return () => window.clearInterval(timer)
   }, [settings.update.autoCheck, settings.update.checkIntervalH, t])

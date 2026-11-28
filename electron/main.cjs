@@ -78,6 +78,24 @@ async function createWindow(url) {
   mainWindow.on('closed', () => { mainWindow = null })
 }
 
+// 应用状态持久化到 userData 文件：不随静态服务端口（origin）变化而丢失
+const STORE_FILE = path.join(app.getPath('userData'), 'aw-state.json')
+ipcMain.handle('aw:store-read', () => {
+  try {
+    if (!fs.existsSync(STORE_FILE)) return null
+    const raw = fs.readFileSync(STORE_FILE, 'utf8')
+    return raw && raw.trim() ? raw : null
+  } catch (e) { log('STORE READ FAIL', e.message); return null }
+})
+ipcMain.handle('aw:store-write', (_e, value) => {
+  try {
+    const tmp = `${STORE_FILE}.tmp`
+    fs.writeFileSync(tmp, typeof value === 'string' ? value : '')
+    fs.renameSync(tmp, STORE_FILE)
+    return true
+  } catch (e) { log('STORE WRITE FAIL', e.message); return false }
+})
+
 ipcMain.handle('aw:platform', () => process.platform)
 ipcMain.handle('aw:version', () => app.getVersion())
 ipcMain.handle('aw:open-external', (_e, url) => shell.openExternal(url))

@@ -139,6 +139,8 @@ export interface UpdateSettings {
   /** 启动时和每隔一段时间自动检查 GitHub Release */
   autoCheck: boolean
   checkIntervalH: number
+  /** 发现新版本后自动下载并静默安装，全程无需用户操作 */
+  autoInstall: boolean
 }
 
 export interface OTAAsset {
@@ -178,6 +180,8 @@ export interface DesktopAPI {
   version: () => Promise<string>
   openExternal: (url: string) => Promise<void>
   selectFile: () => Promise<string | null>
+  storeRead: () => Promise<string | null>
+  storeWrite: (value: string) => Promise<boolean>
   ota: {
     check: () => Promise<OTACheckResult>
     download: (info: OTACheckResult) => Promise<OTADownloadResult>

@@ -36,6 +36,7 @@ export const zh: Record<string, string> = {
   'toolbar.preview': '实时预览',
   'toolbar.settings': '设置',
   'update.found': '发现新版本 %version，可在「设置 → 版本更新」中下载安装。',
+  'update.autoInstalling': '发现新版本 %version，正在自动下载并安装…',
   'toolbar.newDoc': '新建文档',
   'toolbar.saveVersion': '保存版本',
 
@@ -264,6 +265,8 @@ export const zh: Record<string, string> = {
 
   'set.update.autoCheck': '自动检查更新',
   'set.update.autoCheckDesc': '启动客户端时和每隔一段时间自动从 GitHub Release 检查新版本，网页版不支持静默安装。',
+  'set.update.autoInstall': '发现新版自动更新（无需操作）',
+  'set.update.autoInstallDesc': '发现新版本后自动下载并静默安装，完成后自动重启，全程不用你点击；关闭后仅提示，由你手动下载安装。',
   'set.update.interval': '自动检查间隔（小时）',
   'set.update.intervalDesc': '客户端保持打开时，每隔多少小时再检查一次。',
   'set.update.current': '当前版本',

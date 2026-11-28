@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('awDesktop', {
   version: () => ipcRenderer.invoke('aw:version'),
   openExternal: (url) => ipcRenderer.invoke('aw:open-external', url),
   selectFile: () => ipcRenderer.invoke('aw:select-file'),
+  storeRead: () => ipcRenderer.invoke('aw:store-read'),
+  storeWrite: (value) => ipcRenderer.invoke('aw:store-write', value),
   ota: {
     check: () => ipcRenderer.invoke('aw:ota-check'),
     download: (info) => ipcRenderer.invoke('aw:ota-download', info),
