@@ -29,7 +29,7 @@
 
 ### 1. Windows 桌面客户端（推荐）
 
-从 [Releases](../../releases) 下载 `Auto Writing Setup x.x.x.exe` 安装包，双击安装。向导第二步是「选择安装位置」，默认 `C:\Program Files\Auto Writing`，可改为任意目录（如 D 盘）。升级安装会默认沿用上一次的目录。
+从 [Releases](../../releases) 下载 `Auto Writing Setup x.x.x.exe` 安装包，双击安装。启动时会先选择安装语言（简体中文 / English），向导第二步是「选择安装位置」，默认 `C:\Program Files\Auto Writing`，可改为任意目录（如 D 盘）。升级安装会默认沿用上一次的目录。
 
 从源码构建客户端：
 
