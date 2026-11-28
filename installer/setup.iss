@@ -39,7 +39,8 @@ MinVersion=10.0
 [Languages]
 ; 安装开始时显示语言选择对话框，两种语言都可选，默认简体中文
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
+; 本机 Inno Setup 的 compiler:Default.isl 被汉化为简体中文，English 必须使用官方英文原文
+Name: "english"; MessagesFile: "Default.en.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
