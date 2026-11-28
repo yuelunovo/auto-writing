@@ -3,6 +3,7 @@ const { app, BrowserWindow, shell, Menu, ipcMain, dialog } = require('electron')
 const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
+const { OTAService } = require('./ota.cjs')
 
 // 启动诊断日志（便于排查打包后白屏/闪退）
 const LOG = path.join(app.getPath('userData'), 'aw-launch.log')
@@ -80,6 +81,25 @@ async function createWindow(url) {
 ipcMain.handle('aw:platform', () => process.platform)
 ipcMain.handle('aw:version', () => app.getVersion())
 ipcMain.handle('aw:open-external', (_e, url) => shell.openExternal(url))
+const ota = new OTAService({ app, shell, log })
+ipcMain.handle('aw:ota-check', () => ota.check())
+ipcMain.handle('aw:ota-download', async (_e, info) => {
+  try {
+    return { ok: true, file: await ota.download(info, (p) => {
+      try { mainWindow && mainWindow.webContents.send('aw:ota-progress', p) } catch {}
+    }) }
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || String(e) }
+  }
+})
+ipcMain.handle('aw:ota-install', async (_e, file) => {
+  try { return { ok: true, ...(await ota.install(file)) } }
+  catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
+ipcMain.handle('aw:ota-reveal', async (_e, p) => {
+  try { await shell.showItemInFolder(p); return { ok: true } }
+  catch (e) { return { ok: false, error: (e && e.message) || String(e) } }
+})
 ipcMain.handle('aw:select-file', async () => {
   const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
   return r.canceled ? null : r.filePaths[0]

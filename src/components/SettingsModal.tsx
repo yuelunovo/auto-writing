@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bot, Check, ChevronRight, Download, Keyboard, Palette, RefreshCw, RotateCcw, Search,
   Settings2, SlidersHorizontal, Sparkles, Upload, Wifi, X,
 } from 'lucide-react'
 import type {
-  CheckCategory, Lang, Settings, ShortcutSettings, Theme,
+  CheckCategory, Lang, OTAProgress, OTACheckResult, Settings, ShortcutSettings, Theme,
 } from '../types'
 import { AI_PROVIDERS, CHECK_CATEGORIES, defaultSettings } from '../store/defaults'
 import { testConnection } from '../ai/client'
@@ -26,7 +26,7 @@ interface Props {
   onTestSync?: () => Promise<{ ok: boolean; error?: string }>
 }
 
-type Category = 'general' | 'ai' | 'check' | 'shortcuts' | 'appearance' | 'editor' | 'history' | 'chat' | 'sync' | 'advanced'
+type Category = 'general' | 'ai' | 'check' | 'shortcuts' | 'appearance' | 'editor' | 'history' | 'chat' | 'sync' | 'update' | 'advanced'
 
 const CATS: { id: Category; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'general', icon: Settings2 },
@@ -38,8 +38,18 @@ const CATS: { id: Category; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'history', icon: RotateCcw },
   { id: 'chat', icon: Bot },
   { id: 'sync', icon: ChevronRight },
+  { id: 'update', icon: Download },
   { id: 'advanced', icon: Settings2 },
 ]
+
+type UpdateStatus = 'idle' | 'checking' | 'available' | 'none' | 'error' | 'downloading' | 'downloaded' | 'installing'
+interface UpdateState {
+  status: UpdateStatus
+  result?: OTACheckResult
+  file?: { path: string; size: number; name: string }
+  progress?: OTAProgress
+  error?: string
+}
 
 function Row({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) {
   return (
@@ -126,6 +136,14 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
   const [query, setQuery] = useState('')
   const [testing, setTesting] = useState(false)
   const [testMsg, setTestMsg] = useState('')
+  const [updateState, setUpdateState] = useState<UpdateState>({ status: 'idle' })
+  const [desktopVersion, setDesktopVersion] = useState('')
+
+  const isDesktop = typeof window !== 'undefined' && !!window.awDesktop?.isElectron
+  useEffect(() => {
+    if (!isDesktop) return
+    window.awDesktop?.version().then(setDesktopVersion).catch(() => setDesktopVersion(''))
+  }, [isDesktop])
 
   const patchAI = (p: Partial<Settings['ai']>) => onPatch({ ai: { ...settings.ai, ...p } })
   const patchCheck = (p: Partial<Settings['check']>) => onPatch({ check: { ...settings.check, ...p } })
@@ -136,6 +154,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
   const patchChat = (p: Partial<Settings['chat']>) => onPatch({ chat: { ...settings.chat, ...p } })
   const patchSync = (p: Partial<Settings['sync']>) => onPatch({ sync: { ...settings.sync, ...p } })
   const patchAdv = (p: Partial<Settings['advanced']>) => onPatch({ advanced: { ...settings.advanced, ...p } })
+  const patchUpdate = (p: Partial<Settings['update']>) => onPatch({ update: { ...settings.update, ...p } })
 
   const filteredCats = useMemo(() => {
     if (!query.trim()) return CATS.map((c) => c.id)
@@ -155,6 +174,64 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
     const result = await testConnection(settings)
     setTestMsg(result.message)
     setTesting(false)
+  }
+
+  const doUpdateCheck = async () => {
+    const api = window.awDesktop?.ota
+    if (!api) return
+    setUpdateState({ status: 'checking' })
+    const r = await api.check()
+    if (!r.ok) setUpdateState({ status: 'error', error: r.error })
+    else if (r.available) setUpdateState({ status: 'available', result: r })
+    else setUpdateState({ status: 'none', result: r })
+  }
+
+  const doUpdateDownload = async () => {
+    const api = window.awDesktop?.ota
+    const result = updateState.result
+    if (!api || !result) return
+    setUpdateState((s) => ({ ...s, status: 'downloading', progress: { received: 0, total: 0, percent: 0 } }))
+    const off = api.onProgress((progress) => {
+      setUpdateState((s) => (s.status === 'downloading' ? { ...s, progress } : s))
+    })
+    try {
+      const res = await api.download(result)
+      off()
+      if (!res.ok || !res.file) setUpdateState((s) => ({ ...s, status: 'error', error: res.error }))
+      else setUpdateState((s) => ({ ...s, status: 'downloaded', file: res.file }))
+    } catch (e) {
+      off()
+      setUpdateState((s) => ({ ...s, status: 'error', error: (e as Error).message }))
+    }
+  }
+
+  const doUpdateInstall = async () => {
+    const api = window.awDesktop?.ota
+    if (!api || !updateState.file) return
+    setUpdateState((s) => ({ ...s, status: 'installing' }))
+    const res = await api.install(updateState.file)
+    if (!res.ok) setUpdateState((s) => ({ ...s, status: 'error', error: res.error }))
+  }
+
+  const openReleasePage = () => {
+    const url = updateState.result?.pageUrl || 'https://github.com/yuelunovo/auto-writing/releases'
+    if (window.awDesktop?.openExternal) window.awDesktop.openExternal(url)
+    else window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  const updateStatusText = () => {
+    const s = updateState
+    const mb = (n?: number) => `${((n || 0) / 1048576).toFixed(1)} MB`
+    switch (s.status) {
+      case 'idle': return ''
+      case 'checking': return t('set.update.checking')
+      case 'available': return `${t('set.update.available')} ${s.result?.version || ''}`
+      case 'none': return `${t('set.update.none')} · ${s.result?.current || ''}${s.result?.reason === 'no-release' ? ` · ${t('set.update.noRelease')}` : ''}`
+      case 'error': return `${t('set.update.error')}: ${s.error || ''}`
+      case 'downloading': return `${t('set.update.downloading')} ${s.progress?.percent || 0}% · ${mb(s.progress?.received)} / ${mb(s.progress?.total)}`
+      case 'downloaded': return `${t('set.update.downloaded')}: ${s.file?.name || ''}`
+      case 'installing': return t('set.update.installing')
+    }
   }
 
   const shortcutRows: { key: keyof ShortcutSettings; label: string }[] = [
@@ -467,6 +544,61 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                     e.target.value = ''
                   }} />
                 </label>
+              </Row>
+            </>}
+
+            {cat === 'update' && <>
+              <p className="aw-hint mb-4 !text-xs leading-relaxed">{t('set.update.webNote')}</p>
+              <Row label={t('set.update.current')} hint={t('set.update.currentDesc')}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs">{isDesktop ? (desktopVersion || updateState.result?.current || '—') : 'Web'}</span>
+                  <button type="button" className="aw-btn" onClick={openReleasePage}>
+                    <Download size={14} /><span className="text-xs">{t('set.update.openRelease')}</span>
+                  </button>
+                </div>
+              </Row>
+              <Row label={t('set.update.autoCheck')} hint={t('set.update.autoCheckDesc')}>
+                <Toggle value={settings.update.autoCheck} onChange={(v) => patchUpdate({ autoCheck: v })} />
+              </Row>
+              <Row label={t('set.update.interval')} hint={t('set.update.intervalDesc')}>
+                <Num value={settings.update.checkIntervalH} onChange={(v) => patchUpdate({ checkIntervalH: v })} min={1} max={168} />
+              </Row>
+              <Row label={t('set.update.check')} wide>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="aw-btn primary" onClick={doUpdateCheck}
+                    disabled={!isDesktop || updateState.status === 'checking' || updateState.status === 'downloading' || updateState.status === 'installing'}>
+                    <RefreshCw size={14} /><span className="text-xs">
+                      {updateState.status === 'checking' ? t('set.update.checking') : t('set.update.check')}
+                    </span>
+                  </button>
+                  {updateState.status === 'available' && <button type="button" className="aw-btn primary" onClick={doUpdateDownload}>
+                    <Download size={14} /><span className="text-xs">{t('set.update.download')}</span>
+                  </button>}
+                  {updateState.status === 'downloaded' && <>
+                    <button type="button" className="aw-btn primary" onClick={doUpdateInstall}>
+                      <Check size={14} /><span className="text-xs">{t('set.update.installNow')}</span>
+                    </button>
+                    <button type="button" className="aw-btn" onClick={() => window.awDesktop?.ota.reveal(updateState.file!.path)}>
+                      <ChevronRight size={14} /><span className="text-xs">{t('set.update.openFile')}</span>
+                    </button>
+                  </>}
+                  {updateState.status === 'error' && <button type="button" className="aw-btn" onClick={doUpdateCheck}>
+                    <RefreshCw size={14} /><span className="text-xs">{t('set.update.retry')}</span>
+                  </button>}
+                </div>
+                {updateStatusText() && <div className="aw-hint mt-2" style={{
+                  color: updateState.status === 'error' ? 'var(--error)'
+                    : updateState.status === 'available' || updateState.status === 'downloaded' ? 'var(--success)' : undefined,
+                }}>{updateStatusText()}</div>}
+                {updateState.status === 'downloading' && <div className="w-full h-1.5 rounded-full overflow-hidden mt-2"
+                  style={{ background: 'var(--bg-3)' }}>
+                  <div className="h-full rounded-full transition-all" style={{ width: `${updateState.progress?.percent || 0}%`, background: 'var(--accent)' }} />
+                </div>}
+                {updateState.result?.notes && <div className="mt-3">
+                  <div className="text-[12px] font-medium mb-1.5">{t('set.update.notes')}</div>
+                  <pre className="aw-hint !text-[11px] whitespace-pre-wrap break-words !leading-relaxed"
+                    style={{ maxHeight: 180, overflow: 'auto' }}>{updateState.result.notes}</pre>
+                </div>}
               </Row>
             </>}
 

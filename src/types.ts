@@ -135,6 +135,58 @@ export interface AdvancedSettings {
   localeFallback: boolean
 }
 
+export interface UpdateSettings {
+  /** 启动时和每隔一段时间自动检查 GitHub Release */
+  autoCheck: boolean
+  checkIntervalH: number
+}
+
+export interface OTAAsset {
+  name: string
+  size: number
+  url: string
+}
+
+export interface OTACheckResult {
+  ok: boolean
+  available: boolean
+  version: string
+  current: string
+  notes?: string
+  pageUrl?: string
+  publishedAt?: string | null
+  asset?: OTAAsset | null
+  reason?: string
+  error?: string
+}
+
+export interface OTADownloadResult {
+  ok: boolean
+  file?: { path: string; size: number; name: string }
+  error?: string
+}
+
+export interface OTAProgress {
+  received: number
+  total: number
+  percent: number
+}
+
+export interface DesktopAPI {
+  isElectron: boolean
+  platform: () => Promise<string>
+  version: () => Promise<string>
+  openExternal: (url: string) => Promise<void>
+  selectFile: () => Promise<string | null>
+  ota: {
+    check: () => Promise<OTACheckResult>
+    download: (info: OTACheckResult) => Promise<OTADownloadResult>
+    install: (file: { path: string }) => Promise<{ ok: boolean; error?: string; external?: boolean }>
+    reveal: (filePath: string) => Promise<{ ok: boolean }>
+    onProgress: (cb: (p: OTAProgress) => void) => () => void
+  }
+}
+
 export interface Settings {
   ai: AISettings
   check: CheckSettings
@@ -145,6 +197,7 @@ export interface Settings {
   chat: ChatSettings
   sync: SyncSettings
   advanced: AdvancedSettings
+  update: UpdateSettings
 }
 
 export interface Suggestion {

@@ -74,6 +74,26 @@ export default function App() {
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang])
   const { status: syncStatus, syncNow, testConnection } = useSync()
 
+  // OTA：桌面端启动 / 定时静默检查 GitHub Release，发现新版本只提示，不自动安装
+  const lastOtaCheckRef = useRef(0)
+  useEffect(() => {
+    if (!window.awDesktop?.isElectron) return
+    const api = window.awDesktop.ota
+    const run = async () => {
+      lastOtaCheckRef.current = Date.now()
+      try {
+        const r = await api.check()
+        if (r.ok && r.available) useAppStore.getState().showToast(t('update.found', { version: r.version }), 'info')
+      } catch { /* 静默失败，用户可在设置中手动检查 */ }
+    }
+    if (settings.update.autoCheck && Date.now() - lastOtaCheckRef.current > 60_000) void run()
+    const hours = Math.max(1, settings.update.checkIntervalH || 6)
+    const timer = window.setInterval(() => {
+      if (useAppStore.getState().settings.update.autoCheck) void run()
+    }, hours * 3_600_000)
+    return () => window.clearInterval(timer)
+  }, [settings.update.autoCheck, settings.update.checkIntervalH, t])
+
   const activeDoc = documents.find((d) => d.id === ui.activeDocId) || documents[0]
   const activeDocId = activeDoc?.id ?? null
   const docIdRef = useRef(activeDocId)

@@ -150,6 +150,10 @@ export function defaultSettings(): Settings {
       decreaseMotion: false,
       localeFallback: true,
     },
+    update: {
+      autoCheck: true,
+      checkIntervalH: 6,
+    },
   }
 }
 
@@ -166,5 +170,6 @@ export function mergeSettings(saved: Partial<Settings> | undefined): Settings {
     chat: { ...base.chat, ...saved.chat },
     sync: { ...base.sync, ...saved.sync },
     advanced: { ...base.advanced, ...saved.advanced },
+    update: { ...base.update, ...saved.update },
   }
 }

@@ -22,23 +22,30 @@
 - **历史版本**：自动快照 + 手动保存，可一键恢复。
 - **三端形态**：Windows 桌面客户端（Electron）、手机/平板 PWA（可添加到主屏幕、离线使用）、浏览器网页版，共用同一套代码。
 - **三端互通**：内置零依赖同步服务，文档 / 历史版本 / 对话按时间戳合并，API 密钥保留在本机不同步；支持 JSON 整体导出 / 导入。
-- **大量设置**：AI、检查、快捷键、外观、编辑器、历史、对话、同步、高级共 9 组。
+- **桌面端 OTA 更新**：启动时自动检测 GitHub Release，发现新版本提示；可在「设置 → 版本更新」查看更新说明、下载安装包并一键安装（安装保留原目录）。
+- **大量设置**：AI、检查、快捷键、外观、编辑器、历史、对话、同步、版本更新、高级共 10 组。
 
 ## 运行方式
 
 ### 1. Windows 桌面客户端（推荐）
 
-从 [Releases](../../releases) 下载 `Auto Writing Setup x.x.x.exe` 安装包，双击安装即可。
+从 [Releases](../../releases) 下载 `Auto Writing Setup x.x.x.exe` 安装包，双击安装。向导第二步是「选择安装位置」，默认 `C:\Program Files\Auto Writing`，可改为任意目录（如 D 盘）。升级安装会默认沿用上一次的目录。
 
 从源码构建客户端：
 
 ```bash
 npm install
 npm run electron:build       # 生成安装包（需联网下载 Electron/NSIS 组件）
-npm run electron:build:dir   # 仅生成免安装便携版
+npm run electron:dir         # 仅生成免安装便携版
 ```
 
 开发模式（热更新）：`npm run electron:dev`。便携版位于 `release-*/win-unpacked/`，整个目录可拷贝到 U 盘。
+
+### 自动更新（OTA）
+
+仅桌面客户端支持。默认在启动时自动检查 GitHub Release，并在应用保持打开时每 6 小时检查一次（间隔可在设置中修改）。发现新版本后右下角提示；打开「设置 → 版本更新」可查看更新说明、手动重新检查、下载安装包并点击「立即安装」。安装程序会静默运行并保留当前安装目录，完成后客户端自动重启。
+
+网页版 / PWA 不会自动下载 exe，请在 Release 页面手动下载安装包。若网络无法访问 GitHub API，检查会静默失败，可在设置里重试或手动打开 Release 页面。
 
 ### 2. 网页版 / 手机 PWA
 
@@ -106,6 +113,8 @@ node tests/shortcut-check.mjs    # 立即检查快捷键 6 项
 node tests/ai-offset.mjs         # AI 索引错位修正 3 项
 node tests/ai-bad-advice.mjs     # AI 坏建议过滤 5 项
 node tests/sync.mjs              # 双设备同步 3 项（需先启动同步服务）
+node tests/ota.mjs               # OTA 检测与真实下载 14 项（本地假 API）
+node tests/ota-ui.mjs            # 更新设置界面全流程 9 项
 ```
 
 测试用 Playwright 驱动本机 Chrome 进行真实交互验证。

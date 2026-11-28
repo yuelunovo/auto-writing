@@ -137,6 +137,7 @@ export const useAppStore = create<AppState>()(
           chat: patch.chat ? { ...s.settings.chat, ...patch.chat } : s.settings.chat,
           sync: patch.sync ? { ...s.settings.sync, ...patch.sync } : s.settings.sync,
           advanced: patch.advanced ? { ...s.settings.advanced, ...patch.advanced } : s.settings.advanced,
+          update: patch.update ? { ...s.settings.update, ...patch.update } : s.settings.update,
         },
       })),
 

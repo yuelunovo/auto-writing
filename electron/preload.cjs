@@ -6,4 +6,15 @@ contextBridge.exposeInMainWorld('awDesktop', {
   version: () => ipcRenderer.invoke('aw:version'),
   openExternal: (url) => ipcRenderer.invoke('aw:open-external', url),
   selectFile: () => ipcRenderer.invoke('aw:select-file'),
+  ota: {
+    check: () => ipcRenderer.invoke('aw:ota-check'),
+    download: (info) => ipcRenderer.invoke('aw:ota-download', info),
+    install: (file) => ipcRenderer.invoke('aw:ota-install', file),
+    reveal: (filePath) => ipcRenderer.invoke('aw:ota-reveal', filePath),
+    onProgress: (cb) => {
+      const handler = (_event, progress) => cb(progress)
+      ipcRenderer.on('aw:ota-progress', handler)
+      return () => ipcRenderer.removeListener('aw:ota-progress', handler)
+    },
+  },
 })

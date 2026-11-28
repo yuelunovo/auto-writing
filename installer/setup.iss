@@ -17,7 +17,12 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}/releases
+; 安装时显示“选择安装位置”页面，默认 Program Files\Auto Writing，可改到其他盘/目录
 DefaultDirName={autopf}\{#MyAppName}
+DisableDirPage=no
+UsePreviousAppDir=yes
+AppendDefaultDirName=yes
+DirExistsWarning=no
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 LicenseFile=..\LICENSE
