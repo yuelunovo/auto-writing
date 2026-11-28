@@ -127,7 +127,7 @@ export function defaultSettings(): Settings {
       showDiffPreview: true,
     },
     chat: {
-      sendWithEnter: false,
+      sendWithEnter: true,
       includeDocContext: true,
       contextCharLimit: 6000,
       showQuickActions: true,

@@ -160,8 +160,6 @@ export const zh: Record<string, string> = {
   'set.ai.maxTokens': '最大 Token 数',
   'set.ai.topP': 'Top P',
   'set.ai.timeout': '超时时间（秒）',
-  'set.ai.checkPrompt': '检查系统提示词',
-  'set.ai.chatPrompt': '对话系统提示词',
   'set.ai.stream': '流式输出',
   'set.ai.retry': '失败重试次数',
   'set.ai.test': '测试连接',

@@ -357,14 +357,6 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                   {testMsg && <p className="aw-hint" style={{ color: testMsg.startsWith('连接成功') || testMsg.startsWith('内置') ? 'var(--success)' : 'var(--error)' }}>{testMsg}</p>}
                 </Row>
               </>}
-              <Row label={t('set.ai.checkPrompt')} wide>
-                <textarea className="aw-textarea !min-h-[190px] font-mono !text-[11px]" value={settings.ai.checkSystemPrompt}
-                  onChange={(e) => patchAI({ checkSystemPrompt: e.target.value })} />
-              </Row>
-              <Row label={t('set.ai.chatPrompt')} wide>
-                <textarea className="aw-textarea !min-h-[110px] font-mono !text-[11px]" value={settings.ai.chatSystemPrompt}
-                  onChange={(e) => patchAI({ chatSystemPrompt: e.target.value })} />
-              </Row>
             </>}
 
             {cat === 'check' && <>

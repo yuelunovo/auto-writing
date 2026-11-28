@@ -160,8 +160,6 @@ export const en: Record<string, string> = {
   'set.ai.maxTokens': 'Max tokens',
   'set.ai.topP': 'Top P',
   'set.ai.timeout': 'Timeout (seconds)',
-  'set.ai.checkPrompt': 'Check system prompt',
-  'set.ai.chatPrompt': 'Chat system prompt',
   'set.ai.stream': 'Stream responses',
   'set.ai.retry': 'Retries on failure',
   'set.ai.test': 'Test connection',
