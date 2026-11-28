@@ -191,7 +191,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
               return (
                 <button key={id} type="button" className={`aw-btn flex-none sm:w-full justify-start mb-0.5 ${cat === id ? 'active' : ''}`}
                   onClick={() => setCat(id)} title={t(`settings.category.${id}`)}>
-                  <Icon size={14} /><span className="text-[12px] hidden sm:inline">{t(`settings.category.${id}`)}</span>
+                  <Icon size={14} /><span className="text-[12px] whitespace-nowrap">{t(`settings.category.${id}`)}</span>
                 </button>
               )
             })}
@@ -285,7 +285,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
             </>}
 
             {cat === 'check' && <>
-              <Row label={t('set.check.enabled')}><Toggle value={settings.check.enabled} onChange={(v) => patchCheck({ enabled: v })} /></Row>
+              <Row label={t('set.check.enabled')} hint={t('set.check.enabledDesc')}><Toggle value={settings.check.enabled} onChange={(v) => patchCheck({ enabled: v })} /></Row>
               <Row label={t('set.check.interval')} hint={t('set.check.intervalDesc')}>
                 <div className="flex items-center gap-3">
                   <input type="range" className="flex-1 accent-[var(--accent)]" min={2} max={120} value={settings.check.intervalSec}
@@ -293,13 +293,13 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                   <span className="text-xs w-12 text-right font-mono">{settings.check.intervalSec}s</span>
                 </div>
               </Row>
-              <Row label={t('set.check.scope')}>
+              <Row label={t('set.check.scope')} hint={t('set.check.scopeDesc')}>
                 <Select value={settings.check.scope} onChange={(v: 'delta' | 'full') => patchCheck({ scope: v })}
                   options={[{ value: 'delta', label: t('set.check.scope.delta') }, { value: 'full', label: t('set.check.scope.full') }]} />
               </Row>
-              <Row label={t('set.check.minChars')}><Num value={settings.check.minChars} onChange={(v) => patchCheck({ minChars: v })} min={1} max={200} /></Row>
-              <Row label={t('set.check.maxIssues')}><Num value={settings.check.maxIssuesPerCheck} onChange={(v) => patchCheck({ maxIssuesPerCheck: v })} min={1} max={80} /></Row>
-              <Row label={t('set.check.strictness')}>
+              <Row label={t('set.check.minChars')} hint={t('set.check.minCharsDesc')}><Num value={settings.check.minChars} onChange={(v) => patchCheck({ minChars: v })} min={1} max={200} /></Row>
+              <Row label={t('set.check.maxIssues')} hint={t('set.check.maxIssuesDesc')}><Num value={settings.check.maxIssuesPerCheck} onChange={(v) => patchCheck({ maxIssuesPerCheck: v })} min={1} max={80} /></Row>
+              <Row label={t('set.check.strictness')} hint={t('set.check.strictnessDesc')}>
                 <Select value={settings.check.strictness} onChange={(v: 'lenient' | 'normal' | 'strict') => patchCheck({ strictness: v })}
                   options={[
                     { value: 'lenient', label: t('set.check.strictness.lenient') },
@@ -307,7 +307,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                     { value: 'strict', label: t('set.check.strictness.strict') },
                   ]} />
               </Row>
-              <Row label={t('set.check.severity')}>
+              <Row label={t('set.check.severity')} hint={t('set.check.severityDesc')}>
                 <Select value={settings.check.severityThreshold} onChange={(v: 'low' | 'medium' | 'high') => patchCheck({ severityThreshold: v })}
                   options={[
                     { value: 'low', label: t('suggestion.severity.low') },
@@ -317,6 +317,7 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
               </Row>
               <div className="py-3 border-b" style={{ borderColor: 'var(--border-soft)' }}>
                 <div className="text-[13px] font-medium mb-2.5">{t('set.check.categories')}</div>
+                <p className="aw-hint mb-3">{t('set.check.categoriesDesc')}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {CHECK_CATEGORIES.map((c: CheckCategory) => (
                     <button key={c} type="button" className="flex items-center justify-between px-2.5 py-2 rounded-lg border text-xs"
@@ -328,12 +329,12 @@ export default function SettingsModal({ settings, lang, t, onPatch, onReset, onC
                   ))}
                 </div>
               </div>
-              <Row label={t('set.check.autoPause')}><Toggle value={settings.check.autoCheckOnPause} onChange={(v) => patchCheck({ autoCheckOnPause: v })} /></Row>
-              <Row label={t('set.check.pauseMs')}><Num value={settings.check.pauseWhileTypingMs} onChange={(v) => patchCheck({ pauseWhileTypingMs: v })} min={200} max={10000} step={100} /></Row>
-              <Row label={t('set.check.skipCode')}><Toggle value={settings.check.skipCodeBlocks} onChange={(v) => patchCheck({ skipCodeBlocks: v })} /></Row>
-              <Row label={t('set.check.skipMath')}><Toggle value={settings.check.skipMath} onChange={(v) => patchCheck({ skipMath: v })} /></Row>
-              <Row label={t('set.check.cooldown')}><Num value={settings.check.cooldownSec} onChange={(v) => patchCheck({ cooldownSec: v })} min={0} max={60} /></Row>
-              <Row label={t('set.check.keepHistory')}><Toggle value={settings.check.keepResolvedHistory} onChange={(v) => patchCheck({ keepResolvedHistory: v })} /></Row>
+              <Row label={t('set.check.autoPause')} hint={t('set.check.autoPauseDesc')}><Toggle value={settings.check.autoCheckOnPause} onChange={(v) => patchCheck({ autoCheckOnPause: v })} /></Row>
+              <Row label={t('set.check.pauseMs')} hint={t('set.check.pauseMsDesc')}><Num value={settings.check.pauseWhileTypingMs} onChange={(v) => patchCheck({ pauseWhileTypingMs: v })} min={200} max={10000} step={100} /></Row>
+              <Row label={t('set.check.skipCode')} hint={t('set.check.skipCodeDesc')}><Toggle value={settings.check.skipCodeBlocks} onChange={(v) => patchCheck({ skipCodeBlocks: v })} /></Row>
+              <Row label={t('set.check.skipMath')} hint={t('set.check.skipMathDesc')}><Toggle value={settings.check.skipMath} onChange={(v) => patchCheck({ skipMath: v })} /></Row>
+              <Row label={t('set.check.cooldown')} hint={t('set.check.cooldownDesc')}><Num value={settings.check.cooldownSec} onChange={(v) => patchCheck({ cooldownSec: v })} min={0} max={60} /></Row>
+              <Row label={t('set.check.keepHistory')} hint={t('set.check.keepHistoryDesc')}><Toggle value={settings.check.keepResolvedHistory} onChange={(v) => patchCheck({ keepResolvedHistory: v })} /></Row>
             </>}
 
             {cat === 'shortcuts' && <>
