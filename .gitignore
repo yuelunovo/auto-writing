@@ -10,5 +10,11 @@ test-results
 release
 release-build
 release-final
+release-fix-v*
+release-patched
+release-patched-app.asar
+aw-new-asar-*.asar
+installer/Output
+installer/CompiledFrom
 sync-server/data.json
 sync-server/data.json.tmp

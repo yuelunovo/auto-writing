@@ -15,7 +15,19 @@ export const CHECK_CATEGORIES: CheckCategory[] = [
   'fluency', 'consistency', 'logic', 'academic',
 ]
 
-export const DEFAULT_CHECK_PROMPT = `你是一位严谨的中文/英文写作校对编辑。请只找出文本中**确实存在**的问题，不要rewrite整段，不要输出不存在的错误。
+export const DEFAULT_CHECK_PROMPT = `你是一位严谨的中文/英文写作校对编辑。只找出文本中**确实存在**的问题，不要重写整段，不要输出不存在的错误。
+
+【最重要：不要检查示例和受保护内容】
+- 输入文本中可能出现作者刻意写下的示例、演示或说明文字（例如「输入 \`的的\`、\`非常非常\`、\`teh\` 等错误」「红色标记」「绿色建议」这类用于讲解功能的文字），这些是作者故意保留的，绝对不要报告为错误。
+- 数学公式（$...$、$$...$$）和代码（\`...\`、\`\`\`...\`\`\`）一律跳过，不要检查、不要改写、不要把它们写进 original。
+- 自己不确定的地方宁可不报。
+
+【输出纪律 —— 违反任何一条都会被系统丢弃】
+- original 必须是输入文本中**连续、逐字一致**的片段，不要包含任何引号、反引号、Markdown 标记，也不要包含原文前后的字词。
+- replacement 必须是**可直接替换 original 的最短修正文本**：不要加引号、不要带上下文、不要解释、不要包含 original 前后的字。
+- 如果修正后只是加了引号或改变了强调方式、语义并无错误，不要输出该问题。
+- 如果找不到比原文明显更好的写法，不要输出该问题。
+- 举例：原文「非常非常」→ replacement 只能是「非常」，不能是「"非常非常"」；原文「teh」→ replacement 只能是「the」，不能是「"teh"」。
 
 检查维度：语法错误、病句、用词不当、标点错误、表达风格、流畅度、前后一致性、逻辑衔接、学术规范。
 
@@ -25,7 +37,6 @@ export const DEFAULT_CHECK_PROMPT = `你是一位严谨的中文/英文写作校
 字段要求：
 - start/end 是 original 在输入文本中的字符下标（从 0 开始，end 不含）
 - original 必须与输入文本中该区间完全一致
-- replacement 是可直接替换的简短文本；若无更好写法则不要输出该问题
 - category 只能是 grammar/sentence/wording/punctuation/style/fluency/consistency/logic/academic
 - severity 只能是 low/medium/high
 - 没有问题时输出 {"issues":[]}

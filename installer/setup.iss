@@ -1,0 +1,49 @@
+; Auto Writing — Inno Setup 安装包脚本
+; 编译：ISCC.exe installer/setup.iss
+; 源目录：项目根目录 release-patched/win-unpacked（含最新 app.asar）
+
+#define MyAppName "Auto Writing"
+#define MyAppVersion "0.2.1"
+#define MyAppPublisher "Auto Writing contributors"
+#define MyAppURL "https://github.com/YueLunOVO/auto-writing"
+#define MyAppExeName "Auto Writing.exe"
+
+[Setup]
+AppId={{A1B2C3D4-5E6F-4A7B-8C9D-0E1F2A3B4C5D}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppVerName={#MyAppName} {#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppURL}
+AppUpdatesURL={#MyAppURL}/releases
+DefaultDirName={autopf}\{#MyAppName}
+DefaultGroupName={#MyAppName}
+AllowNoIcons=yes
+LicenseFile=..\LICENSE
+OutputDir=Output
+OutputBaseFilename=Auto Writing Setup {#MyAppVersion}
+SetupIconFile=..\public\icons\app.ico
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+ArchitecturesInstallIn64BitMode=x64
+MinVersion=10.0
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+Source: "..\release-patched\win-unpacked\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\release-patched\win-unpacked\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

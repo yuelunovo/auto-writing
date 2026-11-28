@@ -251,7 +251,8 @@ export default function App() {
     setChecking(true)
     const started = Date.now()
     try {
-      const result = await checkText(target, cfg, controller.signal)
+      const targetMask = base > 0 ? map.mask.slice(base) : map.mask
+      const result = await checkText(target, cfg, controller.signal, targetMask)
       const existing = reset ? [] : getSuggestions(editor)
       const next: Suggestion[] = []
       for (const issue of result.issues) {

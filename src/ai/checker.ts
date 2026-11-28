@@ -27,7 +27,9 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
     const aiStart = Number(o.start)
     const aiEnd = Number(o.end)
     const aiOriginal = typeof o.original === 'string' ? o.original : ''
-    const replacement = typeof o.replacement === 'string' ? o.replacement.trim() : ''
+    // AI 常把 replacement 写成带引号的原文，或把原文前后的上下文一起带进来，这里先清洗。
+    const stripWrap = (s: string) => s.trim().replace(/^["'"'"'「」『』`]+|["'"'"'「」『』`]+$/g, '').trim()
+    const replacement = typeof o.replacement === 'string' ? stripWrap(o.replacement) : ''
 
     /**
      * AI 在含 Markdown 标记（#、**、`、换行）的文本里很容易把 start/end 算偏，
@@ -97,6 +99,16 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
     const rank = { low: 0, medium: 1, high: 2 }
     if (rank[severity] < rank[settings.check.severityThreshold]) continue
     if (!replacement || replacement === original) continue
+    // 坏建议过滤：把原文原样加上引号（""非常非常""）或把上下文带进来（"会以" + 原文）都丢弃
+    if (replacement === stripWrap(original) || replacement === stripWrap(aiOriginal)) continue
+    // 原文出现在建议末尾却不在开头 → 典型的"原文 + 前文上下文"污染（如 的→输入的、红色标记→会以红色标记）
+    if (replacement.endsWith(original) && !replacement.startsWith(original)) continue
+    if (original.length >= 2 && replacement.includes(original) && replacement !== original) continue
+    // 受保护区域（代码/公式被 mask 成空格）不检查
+    if (settings.check.skipCodeBlocks || settings.check.skipMath) {
+      const seg = text.slice(start, end)
+      if (seg.trim() === '') continue
+    }
     out.push({
       start, end, original, replacement, category, severity,
       message: typeof o.message === 'string' && o.message.trim()
@@ -124,8 +136,12 @@ export async function checkText(
   text: string,
   settings: Settings,
   signal?: AbortSignal,
+  /** 与 text 等长、已把代码/公式区域置空格的掩码；传入后 AI 不会看到这些区域 */
+  maskText?: string,
 ): Promise<CheckResult> {
   const { ai, check } = settings
+  // 若开启了跳过代码/公式，优先把掩码发给 AI，避免模型改写数学公式或代码示例
+  const checkInput = maskText && maskText.length === text.length ? maskText : text
   if (ai.mode === 'custom' && isConfigured(ai)) {
     try {
       let prompt = ai.checkSystemPrompt
@@ -138,15 +154,15 @@ export async function checkText(
       prompt += `\n启用维度：${Object.entries(check.categories).filter(([, v]) => v).map(([k]) => k).join(', ')}`
       const reply = await callLLM(ai, [
         { role: 'system', content: prompt },
-        { role: 'user', content: text },
+        { role: 'user', content: checkInput },
       ], { signal, jsonMode: true, temperature: 0.1, maxTokens: Math.max(400, check.maxIssuesPerCheck * 120) })
       const parsed = extractJSON(reply)
       if (!parsed) return { issues: [], source: 'ai', error: '无法解析模型返回的 JSON' }
-      return { issues: sanitizeIssues(parsed, text, settings), source: 'ai' }
+      return { issues: sanitizeIssues(parsed, checkInput, settings), source: 'ai' }
     } catch (e) {
       if ((e as Error).name === 'AbortError') throw e
       return {
-        issues: offlineCheck(text, check, settings.appearance.language),
+        issues: offlineCheck(maskText && maskText.length === text.length ? maskText : text, check, settings.appearance.language),
         source: 'local',
         error: (e as Error).message,
       }

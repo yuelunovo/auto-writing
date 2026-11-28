@@ -56,7 +56,7 @@
   "build": {
     "appId": "com.autowriting.desktop",
     "productName": "Auto Writing",
-    "directories": { "output": "release-final" },
+    "directories": { "output": "release-fix-v3" },
     "files": ["dist/**/*", "electron/**/*", "public/icons/**/*", "package.json"],
     "extraMetadata": { "main": "electron/main.cjs" },
     "win": {

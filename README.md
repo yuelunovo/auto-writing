@@ -1,15 +1,21 @@
 # Auto Writing · 自助写作
 
-一个本地优先、AI 驱动的写作工作台。三栏布局：左侧历史版本、中间写作区、右侧 AI 对话。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web%20%7C%20PWA-lightgrey.svg)](#运行方式)
 
-## 功能
+一个本地优先、AI 驱动的写作工作台。三栏布局：左侧历史版本、中间写作区、右侧 AI 对话；写作过程中自动把新增文本交给 AI 检查，并以红绿标记直观呈现修改建议。
 
-- **三栏写作**：顶部写作工具栏，左侧历史版本 / 文档管理，右侧 AI 对话。
+> 无需任何 API Key 即可使用内置离线检查器；配置任意 OpenAI 兼容接口后即可获得真正的智能检查与对话。
+
+## 功能特性
+
+- **三栏写作**：顶部写作工具栏，左侧历史版本 / 文档管理，中间写作区，右侧 AI 对话。
 - **定时智能检查**：默认每 10 秒检查一次**新增文本**，问题红色标记、建议绿色显示。
-  - 语法、病句、用词、标点、风格、流畅度、一致性、逻辑、学术规范共 9 类，逐项开关。
+  - 语法、病句、用词、标点、风格、流畅度、一致性、逻辑、学术规范共 9 类，逐项开关与严重度过滤。
   - `F1` 接受光标处建议，`F3` 忽略；`F2` 全部接受，`F4` 全部忽略（全部可在设置里改）。
-  - 点击标记会弹出详情卡片，也能单独接受 / 忽略。
-- **内置离线检查器**：无需 API Key 即可运行（常见错别字、重复词、标点、超长句等）。
+  - 点击标记弹出详情卡片，可单独接受 / 忽略；`F5` 立即发起一次全文检查。
+  - 多重校验防止 AI 建议错位：按原文片段重新定位、兼容 Markdown 标记、过滤带引号与上下文污染的建议、屏蔽公式/代码区域。
+- **内置离线检查器**：无需 API Key（常见错别字、重复词、标点、超长句等）。
 - **自定义 AI 接口**：支持任何 OpenAI 兼容的 `/chat/completions` 服务（OpenAI、DeepSeek、Kimi、智谱、通义、Ollama 等预设）。
 - **Markdown + 数学**：所见即所得输入、Markdown 源码模式 + 实时预览、KaTeX 行内 / 块级公式。
 - **中英文**：界面语言切换、中英文写作、中英文检查规则。
@@ -22,16 +28,17 @@
 
 ### 1. Windows 桌面客户端（推荐）
 
-双击 `release-final/win-unpacked/Auto Writing.exe` 运行（免安装便携版，可整个目录拷贝到 U 盘）。安装包 `Auto Writing-0.2.0-x64.exe` 需在能访问 GitHub 下载 NSIS 组件的网络环境下执行 `npm run electron:build` 生成。
+从 [Releases](../../releases) 下载 `Auto Writing Setup x.x.x.exe` 安装包，双击安装即可。
 
 从源码构建客户端：
 
 ```bash
 npm install
-npm run electron:build
+npm run electron:build       # 生成安装包（需联网下载 Electron/NSIS 组件）
+npm run electron:build:dir   # 仅生成免安装便携版
 ```
 
-开发模式（热更新）：`npm run electron:dev`
+开发模式（热更新）：`npm run electron:dev`。便携版位于 `release-*/win-unpacked/`，整个目录可拷贝到 U 盘。
 
 ### 2. 网页版 / 手机 PWA
 
@@ -73,13 +80,13 @@ Windows 用户也可双击 `start.bat` 启动网页版。
 | 接受全部建议 | F2 |
 | 忽略光标下建议 | F3 |
 | 忽略全部建议 | F4 |
+| 立即发起 AI 检查（全文，忽略自动检查开关） | F5 |
 | 切换左侧栏 | Ctrl+B |
 | 切换右侧栏 | Ctrl+I |
 | 保存历史版本 | Ctrl+Shift+S |
 | 聚焦 AI 对话 | Ctrl+Shift+L |
-| 立即发起 AI 检查（全文，忽略自动检查开关） | F5 |
 
-> 注意：浏览器可能占用 Ctrl+B / Ctrl+I 等组合键，如冲突可在设置中改成 F5–F12 或其他组合。F5 在浏览器中通常是刷新，按此快捷键会阻止刷新并执行检查。
+> 浏览器可能占用 Ctrl+B / Ctrl+I 等组合键，如冲突可在设置中改成 F5–F12 或其他组合。F5 在浏览器中通常是刷新，按下会阻止刷新并执行检查。
 
 ## 数据存储
 
@@ -94,8 +101,19 @@ React 19 + TypeScript + Vite + Tailwind CSS + TipTap 3 (ProseMirror) + KaTeX + Z
 ```bash
 node tests/smoke.mjs             # 核心写作流程 13 项
 node tests/ai-mode.mjs           # 自定义 AI 接口 7 项
-node tests/settings-labels.mjs   # 设置面板 9 项
-node tests/sync.mjs              # 双设备同步 3 项（需先启动同步服务）
+node tests/settings-labels.mjs   # 设置面板 9 项（宽屏/窄屏/英文）
 node tests/shortcut-check.mjs    # 立即检查快捷键 6 项
 node tests/ai-offset.mjs         # AI 索引错位修正 3 项
+node tests/ai-bad-advice.mjs     # AI 坏建议过滤 5 项
+node tests/sync.mjs              # 双设备同步 3 项（需先启动同步服务）
 ```
+
+测试用 Playwright 驱动本机 Chrome 进行真实交互验证。
+
+## 贡献
+
+欢迎提交 Issue 和 Pull Request。提交前请确保 `npm run build` 与上述测试通过。
+
+## 许可
+
+[MIT](LICENSE) © 2026 Auto Writing contributors
