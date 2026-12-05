@@ -3,7 +3,7 @@
 ; 源目录：项目根目录 release-patched/win-unpacked（含最新 app.asar）
 
 #define MyAppName "Auto Writing"
-#define MyAppVersion "0.2.2"
+#define MyAppVersion "0.2.3"
 #define MyAppPublisher "Auto Writing contributors"
 #define MyAppURL "https://github.com/YueLunOVO/auto-writing"
 #define MyAppExeName "Auto Writing.exe"
