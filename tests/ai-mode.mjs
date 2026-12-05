@@ -87,7 +87,7 @@ try {
     await fix.click()
     await page.waitForTimeout(300)
     check('点击建议弹出详情卡片', await page.locator('.aw-popover').count() > 0)
-    await page.locator('.aw-popover button').first().click()
+    await page.locator('.aw-popover [data-aw-suggestion-apply]').click()
     await page.waitForTimeout(300)
     const nowText = await page.locator('.ProseMirror').innerText()
     const at = nowText.indexOf('typo')

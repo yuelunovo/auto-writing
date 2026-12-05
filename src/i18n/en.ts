@@ -108,6 +108,12 @@ export const en: Record<string, string> = {
   'suggestion.severity.low': 'Minor',
   'suggestion.severity.medium': 'Normal',
   'suggestion.severity.high': 'Major',
+  'suggestion.reason.show': 'Why this change',
+  'suggestion.reason.hide': 'Hide reason',
+  'suggestion.optionsOne': 'Rewrite option',
+  'suggestion.optionsMany': 'Rewrite options (pick one to apply)',
+  'suggestion.recommended': 'Recommended',
+  'suggestion.applyChosen': 'Apply this option',
 
   'settings.title': 'Settings',
   'settings.search': 'Search settings…',

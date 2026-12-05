@@ -222,7 +222,7 @@ html.light .ProseMirror code { color: #4338ca; }
 
 /* ---------- 建议气泡 ---------- */
 .aw-popover {
-  position: fixed; z-index: 80; width: 290px;
+  position: fixed; z-index: 80; width: 340px; max-height: calc(100vh - 24px); overflow-y: auto;
   background: var(--bg-2); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: var(--shadow); padding: 12px; font-size: 12.5px;
   animation: aw-pop .15s ease-out;
@@ -234,6 +234,29 @@ html.light .ProseMirror code { color: #4338ca; }
 .aw-tag.success { background: var(--success-soft); color: var(--success); }
 .aw-popover-row { display: flex; gap: 8px; margin-bottom: 8px; line-height: 1.55; }
 .aw-popover-row > span:first-child { color: var(--fg-faint); flex: none; width: 36px; }
+.aw-reason-toggle {
+  font-size: 11px; padding: 0; border: none; background: none; cursor: pointer;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 2px;
+}
+.aw-reason-toggle:hover { filter: brightness(1.15); }
+.aw-reason-detail {
+  font-size: 12px; line-height: 1.65; padding: 8px 10px; border-radius: 8px;
+  background: var(--bg-3); color: var(--fg-muted);
+  border-left: 2px solid var(--accent); white-space: pre-wrap; word-break: break-word;
+}
+.aw-option {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 7px 9px; border-radius: 8px; cursor: pointer; font-size: 12px;
+  border: 1px solid var(--border); background: var(--bg-2); color: var(--fg);
+  line-height: 1.5; word-break: break-word;
+}
+.aw-option:hover { background: var(--bg-3); }
+.aw-option.selected { border-color: var(--success); background: var(--success-soft); }
+.aw-option-radio { color: var(--success); font-size: 10px; flex: none; }
+.aw-option-badge {
+  flex: none; font-size: 9.5px; padding: 2px 6px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-weight: 600;
+}
 
 /* ---------- 源码模式 ---------- */
 .aw-source {

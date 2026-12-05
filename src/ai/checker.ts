@@ -30,6 +30,10 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
     // AI 常把 replacement 写成带引号的原文，或把原文前后的上下文一起带进来，这里先清洗。
     const stripWrap = (s: string) => s.trim().replace(/^["'"'"'「」『』`]+|["'"'"'「」『』`]+$/g, '').trim()
     const replacement = typeof o.replacement === 'string' ? stripWrap(o.replacement) : ''
+    // 详细理由：清洗后供气泡展示
+    const reason = typeof o.reason === 'string' && o.reason.trim()
+      ? o.reason.trim().slice(0, 600) : undefined
+    const rawAlternatives = Array.isArray(o.alternatives) ? o.alternatives : []
 
     /**
      * AI 在含 Markdown 标记（#、**、`、换行）的文本里很容易把 start/end 算偏，
@@ -109,8 +113,20 @@ function sanitizeIssues(parsed: unknown, text: string, settings: Settings): RawI
       const seg = text.slice(start, end)
       if (seg.trim() === '') continue
     }
+    // 备选改写：必须能直接替换原文才保留，避免"原文 + 上下文"污染
+    const alternatives: string[] = []
+    for (const candidate of rawAlternatives) {
+      if (typeof candidate !== 'string') continue
+      const alt = stripWrap(candidate)
+      if (!alt || alt === original || alt === replacement || alt.length > 200) continue
+      if (alt.endsWith(original) && !alt.startsWith(original)) continue
+      if (original.length >= 2 && alt.includes(original)) continue
+      if (alternatives.includes(alt)) continue
+      alternatives.push(alt)
+      if (alternatives.length >= 3) break
+    }
     out.push({
-      start, end, original, replacement, category, severity,
+      start, end, original, replacement, category, severity, reason, alternatives,
       message: typeof o.message === 'string' && o.message.trim()
         ? o.message.trim().slice(0, 200)
         : (settings.appearance.language === 'zh' ? 'AI 建议修改此处' : 'AI suggests a change here'),

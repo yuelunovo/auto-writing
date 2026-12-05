@@ -141,7 +141,12 @@ export function findSuggestionAt(editor: Editor | null, pos: number): Suggestion
   return bestDist <= 3 ? best : null
 }
 
-export function acceptSuggestions(editor: Editor | null, ids: string[]): number {
+export function acceptSuggestions(
+  editor: Editor | null,
+  ids: string[],
+  /** 按建议 id 指定要应用的改写方案；未指定的用 s.replacement */
+  picks?: Record<string, string>,
+): number {
   if (!editor || !ids.length) return 0
   const all = getSuggestions(editor)
   const targets = all.filter((s) => ids.includes(s.id))
@@ -149,10 +154,11 @@ export function acceptSuggestions(editor: Editor | null, ids: string[]): number 
   const tr = editor.state.tr
   // 从后往前替换，避免位置漂移
   for (const s of [...targets].sort((a, b) => b.from - a.from)) {
-    if (s.replacement === s.original) continue
+    const text = picks?.[s.id] ?? s.replacement
+    if (text === s.original) continue
     const from = Math.min(s.from, tr.doc.content.size)
     const to = Math.min(s.to, tr.doc.content.size)
-    if (from < to) tr.insertText(s.replacement, from, to)
+    if (from < to) tr.insertText(text, from, to)
   }
   tr.setMeta(suggestionPluginKey, { type: 'remove', ids } as Meta)
   editor.view.dispatch(tr)

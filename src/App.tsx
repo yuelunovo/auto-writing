@@ -243,8 +243,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor])
 
-  const doAccept = useCallback((ids: string[]) => {
-    const n = acceptSuggestions(editor, ids)
+  const doAccept = useCallback((ids: string[], picks?: Record<string, string>) => {
+    const n = acceptSuggestions(editor, ids, picks)
     syncSuggestions()
     if (n) store.showToast(t('check.accepted', { n }), 'success')
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -311,6 +311,7 @@ export default function App() {
           id: uid(), from, to,
           original: issue.original, replacement: issue.replacement,
           category: issue.category, severity: issue.severity, message: issue.message,
+          reason: issue.reason, alternatives: issue.alternatives,
           createdAt: Date.now(),
         })
       }
@@ -731,7 +732,8 @@ export default function App() {
       )}
 
       <SuggestionPopover t={t} lang={lang}
-        onAccept={(id) => doAccept([id])} onReject={(id) => doReject([id])} />
+        onAccept={(id, text) => doAccept([id], text ? { [id]: text } : undefined)}
+        onReject={(id) => doReject([id])} />
 
       {ui.toast && (
         <div className="aw-toast" style={{

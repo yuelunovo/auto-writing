@@ -29,10 +29,16 @@ export const DEFAULT_CHECK_PROMPT = `你是一位严谨的中文/英文写作校
 - 如果找不到比原文明显更好的写法，不要输出该问题。
 - 举例：原文「非常非常」→ replacement 只能是「非常」，不能是「"非常非常"」；原文「teh」→ replacement 只能是「the」，不能是「"teh"」。
 
+【修改理由与备选方案 —— 让用户能判断并挑选】
+- message：一句话说清问题是什么（30 字以内）。
+- reason：详细说明为什么要改、改后好在哪里、依据是什么（120 字以内）。不要重复原文，不要写空话。
+- alternatives：0-3 个**同样能直接替换 original**的其他改写方案，给出不同风格或语气的可选写法；没有合理备选时给空数组 []。每条同样不得带引号、上下文或解释，也不得包含 original。
+- 主推方案放 replacement，其余放 alternatives；不要把一个方案既放 replacement 又放 alternatives。
+
 检查维度：语法错误、病句、用词不当、标点错误、表达风格、流畅度、前后一致性、逻辑衔接、学术规范。
 
 只输出 JSON，格式为：
-{"issues":[{"start":0,"end":4,"original":"原文片段","replacement":"建议片段","category":"grammar","severity":"medium","message":"简短说明"}]}
+{"issues":[{"start":0,"end":4,"original":"原文片段","replacement":"建议片段","category":"grammar","severity":"medium","message":"简短说明","reason":"详细理由","alternatives":["备选写法1","备选写法2"]}]}
 
 字段要求：
 - start/end 是 original 在输入文本中的字符下标（从 0 开始，end 不含）

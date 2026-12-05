@@ -8,6 +8,10 @@ export interface RawIssue {
   category: CheckCategory
   severity: Severity
   message: string
+  /** 详细说明：为什么要改、改后好在哪里 */
+  reason?: string
+  /** 其他可选改写方案，不含 replacement 本身 */
+  alternatives?: string[]
 }
 
 type Rule = {

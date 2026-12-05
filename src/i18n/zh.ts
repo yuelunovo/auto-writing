@@ -108,6 +108,12 @@ export const zh: Record<string, string> = {
   'suggestion.severity.low': '轻微',
   'suggestion.severity.medium': '一般',
   'suggestion.severity.high': '严重',
+  'suggestion.reason.show': '查看为什么改',
+  'suggestion.reason.hide': '收起理由',
+  'suggestion.optionsOne': '改写方案',
+  'suggestion.optionsMany': '改写方案（点选一个应用）',
+  'suggestion.recommended': '推荐',
+  'suggestion.applyChosen': '应用此方案',
 
   'settings.title': '设置',
   'settings.search': '搜索设置…',

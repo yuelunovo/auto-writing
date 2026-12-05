@@ -212,7 +212,12 @@ export interface Suggestion {
   replacement: string
   category: CheckCategory
   severity: Severity
+  /** 简短说明（气泡顶部的理由） */
   message: string
+  /** 详细说明：为什么要改、改后好在哪里（可选） */
+  reason?: string
+  /** 其他可选改写方案，不含 replacement 本身；用户可在气泡里挑一个应用 */
+  alternatives?: string[]
   createdAt: number
 }
 
