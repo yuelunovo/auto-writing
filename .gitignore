@@ -18,3 +18,5 @@ installer/Output
 installer/CompiledFrom
 sync-server/data.json
 sync-server/data.json.tmp
+stage-1796434310/
+dist-old-*/
